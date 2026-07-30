@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Officer Dashboard - Smart City Portal</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+  <h1>🏙️ Smart City Citizen Services Portal</h1>
+  <nav id="nav"></nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2 id="welcome">Assigned Complaints</h2>
+    <label>Filter by status</label>
+    <select id="statusFilter" onchange="loadComplaints()">
+      <option value="">All</option>
+      <option value="Pending">Pending</option>
+      <option value="In Progress">In Progress</option>
+      <option value="Resolved">Resolved</option>
+    </select>
+  </div>
+
+  <div id="complaintsList"></div>
+</div>
+
+<script src="common.js"></script>
+<script>
+const user = requireRole(["officer"]);
+renderNavbar();
+document.getElementById("welcome").textContent =
+  `Assigned Complaints — ${user ? user.department : ""} (${user ? user.name : ""})`;
+
+async function loadComplaints() {
+  const container = document.getElementById("complaintsList");
+  const status = document.getElementById("statusFilter").value;
+  let url = `${API_BASE}/complaints?department=${encodeURIComponent(user.department)}`;
+  if (status) url += `&status=${encodeURIComponent(status)}`;
+
+  try {
+    const res = await fetch(url);
+    const complaints = await res.json();
+
+    if (complaints.length === 0) {
+      container.innerHTML = `<div class="card hint">No complaints found for this filter.</div>`;
+      return;
+    }
+
+    container.innerHTML = complaints.map(c => `
+      <div class="card">
+        <div style="display:flex; gap:16px; flex-wrap:wrap;">
+          ${c.image_path ? `<img class="complaint-img" src="${API_BASE}/uploads/${c.image_path}" />` : ""}
+          <div style="flex:1; min-width:220px;">
+            <h2 style="font-size:16px; margin-bottom:4px;">#${c.id} — ${c.category || "Uncategorized"}</h2>
+            <p class="hint">${c.description || ""}</p>
+            <p class="hint">Reported by: ${c.citizen_name || "Unknown"} &nbsp;|&nbsp;
+               Location: ${c.lat ? c.lat.toFixed(5) + ", " + c.lng.toFixed(5) : "N/A"}</p>
+            <p>
+              <span class="badge ${badgeClass(c.priority)}">${c.priority || "-"} Priority</span>
+              <span class="badge ${badgeClass(c.status)}">${c.status}</span>
+            </p>
+            <label>Update Status</label>
+            <select id="status-${c.id}">
+              <option value="Pending" ${c.status === "Pending" ? "selected" : ""}>Pending</option>
+              <option value="In Progress" ${c.status === "In Progress" ? "selected" : ""}>In Progress</option>
+              <option value="Resolved" ${c.status === "Resolved" ? "selected" : ""}>Resolved</option>
+            </select>
+            <button style="margin-top:8px;" onclick="updateStatus(${c.id})">Save Update</button>
+          </div>
+        </div>
+      </div>
+    `).join("");
+  } catch (e) {
+    container.innerHTML = `<div class="card msg error">Could not reach the backend. Make sure the Flask server is running.</div>`;
+  }
+}
+
+async function updateStatus(id) {
+  const status = document.getElementById(`status-${id}`).value;
+  await fetch(`${API_BASE}/complaints/${id}/status`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ status, officer_id: user.id }),
+  });
+  alert(`Complaint #${id} updated to '${status}'.`);
+  loadComplaints();
+}
+
+loadComplaints();
+</script>
+</body>
+</html>

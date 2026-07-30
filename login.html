@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Login - Smart City Portal</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+  <h1>🏙️ Smart City Citizen Services Portal</h1>
+  <nav id="nav"></nav>
+</header>
+
+<div class="container" style="max-width:480px;">
+  <div class="card">
+    <h2>Login</h2>
+    <div id="msg" class="msg" style="display:none;"></div>
+    <label>Email</label>
+    <input type="email" id="email" placeholder="you@example.com" />
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Your password" />
+    <div style="margin-top:16px;">
+      <button onclick="doLogin()">Login</button>
+    </div>
+    <p class="hint" style="margin-top:12px;">New citizen? <a href="register.html">Register here</a></p>
+    <p class="hint">Demo password for all seeded accounts: <b>password123</b></p>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+renderNavbar();
+async function doLogin() {
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const msg = document.getElementById("msg");
+
+  try {
+    const res = await fetch(`${API_BASE}/login`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setUser(data.user);
+      showMsg(msg, "Login successful! Redirecting...", "success");
+      setTimeout(() => {
+        if (data.user.role === "citizen") window.location.href = "citizen_dashboard.html";
+        else if (data.user.role === "officer") window.location.href = "officer_dashboard.html";
+        else if (data.user.role === "admin") window.location.href = "admin_dashboard.html";
+      }, 800);
+    } else {
+      showMsg(msg, data.error || "Login failed.", "error");
+    }
+  } catch (e) {
+    showMsg(msg, "Could not reach the backend. Make sure the Flask server is running on port 5000.", "error");
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Register - Smart City Portal</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+  <h1>🏙️ Smart City Citizen Services Portal</h1>
+  <nav id="nav"></nav>
+</header>
+
+<div class="container" style="max-width:480px;">
+  <div class="card">
+    <h2>Citizen Registration</h2>
+    <div id="msg" class="msg" style="display:none;"></div>
+    <label>Full Name</label>
+    <input type="text" id="name" placeholder="John Doe" />
+    <label>Email</label>
+    <input type="email" id="email" placeholder="you@example.com" />
+    <label>Password</label>
+    <input type="password" id="password" placeholder="Choose a password" />
+    <div style="margin-top:16px;">
+      <button onclick="doRegister()">Register</button>
+    </div>
+    <p class="hint" style="margin-top:12px;">Already have an account? <a href="login.html">Login here</a></p>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+renderNavbar();
+async function doRegister() {
+  const name = document.getElementById("name").value.trim();
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const msg = document.getElementById("msg");
+
+  if (!name || !email || !password) {
+    showMsg(msg, "Please fill in all fields.", "error");
+    return;
+  }
+
+  try {
+    const res = await fetch(`${API_BASE}/register`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name, email, password }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      showMsg(msg, "Registered successfully! Redirecting to login...", "success");
+      setTimeout(() => (window.location.href = "login.html"), 1200);
+    } else {
+      showMsg(msg, data.error || "Registration failed.", "error");
+    }
+  } catch (e) {
+    showMsg(msg, "Could not reach the backend. Make sure the Flask server is running on port 5000.", "error");
+  }
+}
+</script>
+</body>
+</html>

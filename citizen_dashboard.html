@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>My Dashboard - Smart City Portal</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+  <h1>🏙️ Smart City Citizen Services Portal</h1>
+  <nav id="nav"></nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2 id="welcome">My Complaints</h2>
+    <a class="btn" href="submit_complaint.html">+ New Complaint</a>
+  </div>
+
+  <div id="complaintsList"></div>
+</div>
+
+<script src="common.js"></script>
+<script>
+const user = requireRole(["citizen"]);
+renderNavbar();
+document.getElementById("welcome").textContent = `My Complaints — Welcome, ${user ? user.name : ""}`;
+
+async function loadComplaints() {
+  const container = document.getElementById("complaintsList");
+  try {
+    const res = await fetch(`${API_BASE}/complaints?user_id=${user.id}`);
+    const complaints = await res.json();
+
+    if (complaints.length === 0) {
+      container.innerHTML = `<div class="card hint">You haven't submitted any complaints yet.</div>`;
+      return;
+    }
+
+    container.innerHTML = complaints.map(c => `
+      <div class="card">
+        <div style="display:flex; gap:16px; flex-wrap:wrap;">
+          ${c.image_path ? `<img class="complaint-img" src="${API_BASE}/uploads/${c.image_path}" />` : ""}
+          <div style="flex:1; min-width:220px;">
+            <h2 style="font-size:16px; margin-bottom:4px;">#${c.id} — ${c.category || "Uncategorized"}</h2>
+            <p class="hint">${c.description || ""}</p>
+            <p>
+              <span class="badge ${badgeClass(c.priority)}">${c.priority || "-"} Priority</span>
+              <span class="badge ${badgeClass(c.status)}">${c.status}</span>
+            </p>
+            <p class="hint">Department: ${c.department || "-"} &nbsp;|&nbsp; Submitted: ${c.created_at}</p>
+            ${c.status === "Resolved" ? `<button class="secondary" onclick="giveFeedback(${c.id})">Give Feedback</button>` : ""}
+          </div>
+        </div>
+      </div>
+    `).join("");
+  } catch (e) {
+    container.innerHTML = `<div class="card msg error">Could not reach the backend. Make sure the Flask server is running.</div>`;
+  }
+}
+
+async function giveFeedback(complaintId) {
+  const rating = prompt("Rate our resolution from 1 (poor) to 5 (excellent):", "5");
+  if (!rating) return;
+  const comment = prompt("Any comments? (optional)", "");
+  await fetch(`${API_BASE}/feedback`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ complaint_id: complaintId, user_id: user.id, rating: parseInt(rating), comment }),
+  });
+  alert("Thank you for your feedback!");
+}
+
+loadComplaints();
+</script>
+</body>
+</html>

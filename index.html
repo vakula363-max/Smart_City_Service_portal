@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>Smart City Citizen Services Portal</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+  <h1>🏙️ Smart City Citizen Services Portal</h1>
+  <nav id="nav"></nav>
+</header>
+
+<div class="container">
+  <div class="card">
+    <h2>Report civic issues. Track resolutions. Build a better city.</h2>
+    <p class="hint">Upload a photo of a pothole, garbage pile, water leak, broken streetlight, or any civic
+    issue. Our AI engine automatically classifies it, assigns priority, and routes it to the correct
+    government department — no phone calls, no waiting in line.</p>
+    <div style="margin-top:16px;">
+      <a class="btn" href="register.html">Get Started — Register</a>
+      <a class="btn secondary" href="login.html" style="margin-left:10px;">Login</a>
+    </div>
+  </div>
+
+  <div class="grid cols-3">
+    <div class="card">
+      <h2 style="font-size:16px;">🕳️ AI Image Classification</h2>
+      <p class="hint">Automatically detects potholes, garbage, water leakage, broken streetlights, fallen
+      trees, and drainage blockages from the photo you upload.</p>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px;">⚡ Priority Prediction</h2>
+      <p class="hint">Complaints are automatically marked High, Medium, or Low priority so urgent issues
+      get attention first.</p>
+    </div>
+    <div class="card">
+      <h2 style="font-size:16px;">📍 Duplicate Detection</h2>
+      <p class="hint">If multiple citizens report the same issue nearby, reports are automatically merged.</p>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Demo Login Credentials</h2>
+    <p class="hint">This is a working prototype pre-seeded with test accounts (password for all: <b>password123</b>)</p>
+    <table>
+      <tr><th>Role</th><th>Email</th></tr>
+      <tr><td>Citizen</td><td>citizen@smartcity.gov</td></tr>
+      <tr><td>Officer (Roads)</td><td>roads@smartcity.gov</td></tr>
+      <tr><td>Officer (Sanitation)</td><td>sanitation@smartcity.gov</td></tr>
+      <tr><td>Admin</td><td>admin@smartcity.gov</td></tr>
+    </table>
+  </div>
+</div>
+
+<footer class="foot">AI-Powered Smart City Citizen Services Portal — Demo Prototype</footer>
+
+<script src="common.js"></script>
+<script>renderNavbar();</script>
+</body>
+</html>

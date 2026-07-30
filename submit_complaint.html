@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<title>New Complaint - Smart City Portal</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<header class="topbar">
+  <h1>🏙️ Smart City Citizen Services Portal</h1>
+  <nav id="nav"></nav>
+</header>
+
+<div class="container" style="max-width:560px;">
+  <div class="card">
+    <h2>Report a Civic Issue</h2>
+    <div id="msg" class="msg" style="display:none;"></div>
+
+    <label>Upload Photo of the Issue</label>
+    <input type="file" id="image" accept="image/*" onchange="previewImage()" />
+    <img id="preview" style="display:none; margin-top:10px;" class="complaint-img" />
+
+    <label>Description</label>
+    <textarea id="description" placeholder="e.g. Large pothole near the school gate causing traffic issues"></textarea>
+
+    <label>Location</label>
+    <div id="locationStatus" class="hint">Location not captured yet.</div>
+    <button type="button" class="secondary" onclick="captureLocation()" style="margin-top:8px;">📍 Capture My Location</button>
+
+    <div style="margin-top:18px;">
+      <button onclick="submitComplaint()">Submit Complaint</button>
+    </div>
+  </div>
+</div>
+
+<script src="common.js"></script>
+<script>
+const user = requireRole(["citizen"]);
+renderNavbar();
+
+let lat = null, lng = null;
+
+function previewImage() {
+  const file = document.getElementById("image").files[0];
+  const preview = document.getElementById("preview");
+  if (file) {
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+  }
+}
+
+function captureLocation() {
+  const status = document.getElementById("locationStatus");
+  if (!navigator.geolocation) {
+    status.textContent = "Geolocation not supported by this browser. Using default city-center coordinates.";
+    lat = 17.3850; lng = 78.4867; // Hyderabad default
+    return;
+  }
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      lat = pos.coords.latitude;
+      lng = pos.coords.longitude;
+      status.textContent = `Location captured: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+    },
+    () => {
+      status.textContent = "Could not get location (permission denied). Using default city-center coordinates.";
+      lat = 17.3850; lng = 78.4867;
+    }
+  );
+}
+
+async function submitComplaint() {
+  const msg = document.getElementById("msg");
+  const description = document.getElementById("description").value.trim();
+  const imageFile = document.getElementById("image").files[0];
+
+  if (!description) {
+    showMsg(msg, "Please add a short description.", "error");
+    return;
+  }
+
+  const formData = new FormData();
+  formData.append("user_id", user.id);
+  formData.append("description", description);
+  if (lat !== null) formData.append("lat", lat);
+  if (lng !== null) formData.append("lng", lng);
+  if (imageFile) formData.append("image", imageFile);
+
+  showMsg(msg, "Submitting and running AI analysis...", "info");
+
+  try {
+    const res = await fetch(`${API_BASE}/complaints`, { method: "POST", body: formData });
+    const data = await res.json();
+    if (res.ok) {
+      showMsg(
+        msg,
+        `✅ Complaint #${data.complaint_id} submitted! AI detected: "${data.category}" ` +
+        `(confidence ${(data.confidence * 100).toFixed(0)}%), Priority: ${data.priority}, ` +
+        `routed to ${data.department}.` +
+        (data.duplicate_of ? ` Note: merged with existing complaint #${data.duplicate_of}.` : ""),
+        "success"
+      );
+      setTimeout(() => (window.location.href = "citizen_dashboard.html"), 2500);
+    } else {
+      showMsg(msg, data.error || "Submission failed.", "error");
+    }
+  } catch (e) {
+    showMsg(msg, "Could not reach the backend. Make sure the Flask server is running on port 5000.", "error");
+  }
+}
+</script>
+</body>
+</html>
